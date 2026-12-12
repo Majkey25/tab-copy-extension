@@ -41,15 +41,15 @@ export function applyRangeSelection(
   const end = Math.min(tabs.length - 1, Math.max(anchorIndex, targetIndex));
 
   for (let index = start; index <= end; index += 1) {
-    const tabId = tabs[index]?.id;
-    if (!Number.isInteger(tabId)) {
+    const tab = tabs[index];
+    if (!Number.isInteger(tab?.id)) {
       continue;
     }
 
-    if (checked) {
-      next.add(tabId);
+    if (checked && tab.url !== '') {
+      next.add(tab.id);
     } else {
-      next.delete(tabId);
+      next.delete(tab.id);
     }
   }
 

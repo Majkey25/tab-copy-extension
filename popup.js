@@ -15,13 +15,17 @@ const elements = {
   status: document.querySelector('#status'),
 };
 
+let sourceWindow = null;
 let tabs = [];
 let selectedIds = new Set();
+let selectableCount = 0;
+let clipboardBusy = false;
 let anchorIndex = null;
 let statusTimer = null;
 
 function render() {
   const fragment = document.createDocumentFragment();
+  selectableCount = 0;
 
   if (tabs.length === 0) {
     const emptyState = document.createElement('div');
@@ -31,18 +35,19 @@ function render() {
   }
 
   tabs.forEach((tab, position) => {
+    if (tab.url) selectableCount += 1;
     const row = document.createElement('label');
     row.className = 'tab-row';
-    row.classList.toggle('is-selected', selectedIds.has(tab.id));
     row.classList.toggle('is-unavailable', !tab.url);
     row.title = tab.url || 'URL unavailable';
 
     const checkbox = document.createElement('input');
     checkbox.className = 'tab-checkbox';
     checkbox.type = 'checkbox';
-    checkbox.checked = selectedIds.has(tab.id);
+    checkbox.disabled = !tab.url;
     checkbox.dataset.position = String(position);
     checkbox.setAttribute('aria-label', `Select tab ${position + 1}: ${tab.title}`);
+    checkbox.setAttribute('aria-description', row.title);
     checkbox.addEventListener('click', handleTabClick);
 
     const mark = document.createElement('span');
@@ -55,27 +60,32 @@ function render() {
 
     const title = document.createElement('span');
     title.className = 'tab-title';
-    title.textContent = tab.title;
+    title.textContent = tab.url ? tab.title : `URL unavailable | ${tab.title}`;
 
     row.append(checkbox, mark, number, title);
     fragment.append(row);
   });
 
   elements.list.replaceChildren(fragment);
-  renderSelection();
 }
 
 function renderSelection() {
   for (const checkbox of elements.list.querySelectorAll('input[data-position]')) {
-    const selected = selectedIds.has(tabs[Number(checkbox.dataset.position)].id);
-    checkbox.checked = selected;
-    checkbox.closest('.tab-row').classList.toggle('is-selected', selected);
+    checkbox.checked = selectedIds.has(tabs[Number(checkbox.dataset.position)].id);
   }
-  elements.count.textContent = `${selectedIds.size} / ${tabs.length}`;
+  renderControls();
+}
 
-  elements.copyButton.disabled = !tabs.some((tab) => selectedIds.has(tab.id) && tab.url);
-  elements.allButton.disabled = tabs.length === 0 || selectedIds.size === tabs.length;
+function renderControls() {
+  elements.count.textContent = `${selectedIds.size} / ${tabs.length}`;
+  elements.allButton.disabled = selectedIds.size === selectableCount;
   elements.noneButton.disabled = selectedIds.size === 0;
+  renderClipboardButtons();
+}
+
+function renderClipboardButtons() {
+  elements.copyButton.disabled = clipboardBusy || selectedIds.size === 0;
+  elements.pasteButton.disabled = clipboardBusy || !sourceWindow;
 }
 
 function handleTabClick(event) {
@@ -94,6 +104,7 @@ function handleTabClick(event) {
       position,
       checkbox.checked,
     );
+    renderSelection();
   } else {
     if (checkbox.checked) {
       selectedIds.add(tabs[position].id);
@@ -101,14 +112,14 @@ function handleTabClick(event) {
       selectedIds.delete(tabs[position].id);
     }
     anchorIndex = position;
+    renderControls();
   }
 
-  renderSelection();
   checkbox.focus();
 }
 
 function selectAll() {
-  selectedIds = new Set(tabs.map((tab) => tab.id));
+  selectedIds = applyRangeSelection(new Set(), tabs, 0, tabs.length - 1, true);
   anchorIndex = null;
   renderSelection();
 }
@@ -119,37 +130,75 @@ function selectNone() {
   renderSelection();
 }
 
+async function handleClipboardClick(event) {
+  const button = event.currentTarget;
+  const hadFocus = document.activeElement === button;
+  clipboardBusy = true;
+  renderClipboardButtons();
+  clearStatus();
+  try {
+    if (button === elements.copyButton) {
+      await copySelectedUrls();
+    } else {
+      await pasteClipboardLinks();
+    }
+  } finally {
+    clipboardBusy = false;
+    renderClipboardButtons();
+    if (hadFocus && document.activeElement === document.body) {
+      button.focus();
+    }
+  }
+}
+
 async function copySelectedUrls() {
-  const text = formatSelectedUrls(tabs, selectedIds);
+  const requestedIds = new Set(selectedIds);
+  const text = formatSelectedUrls(tabs, requestedIds);
   if (!text) {
     return;
   }
 
   try {
+    const currentTabs = normalizeTabs(await chrome.tabs.query({ windowId: sourceWindow.id }));
+    const currentUrls = new Map(currentTabs.map(tab => [tab.id, tab.url]));
+    const changed = tabs.filter(tab => currentUrls.get(tab.id) !== tab.url);
+    if (changed.some(tab => requestedIds.has(tab.id))) {
+      // Keep edits made during the query, but never select a new URL on the user's behalf.
+      for (const tab of changed) selectedIds.delete(tab.id);
+      tabs = currentTabs;
+      anchorIndex = null;
+      render();
+      renderSelection();
+      showStatus('NOT COPIED. REVIEW TABS');
+      return;
+    }
+
     await navigator.clipboard.writeText(text);
-    showStatus(`COPIED ${text.split('\n').length}`);
+    showStatus(`COPIED ${requestedIds.size}`);
   } catch (error) {
     console.error('Could not copy selected tab URLs.', error);
-    showStatus('COPY FAILED');
+    showStatus('COPY FAILED. RETRY');
   }
 }
 
 async function pasteClipboardLinks() {
-  elements.pasteButton.disabled = true;
   try {
     const urls = parseClipboardUrls(await navigator.clipboard.readText());
     if (urls.length === 0) {
       showStatus('NO LINKS FOUND');
       return;
     }
-    await chrome.windows.create({ url: urls, type: 'normal' });
+    await chrome.windows.create({ url: urls, type: 'normal', incognito: sourceWindow.incognito });
     showStatus(`OPENED ${urls.length}`);
   } catch (error) {
     console.error('Could not open clipboard links.', error);
     showStatus(error instanceof RangeError ? error.message : 'PASTE FAILED');
-  } finally {
-    elements.pasteButton.disabled = false;
   }
+}
+
+function clearStatus() {
+  elements.status.textContent = '';
+  elements.status.classList.remove('is-visible');
 }
 
 function showStatus(message) {
@@ -159,18 +208,20 @@ function showStatus(message) {
   void elements.status.offsetWidth;
   elements.status.classList.add('is-visible');
 
-  statusTimer = window.setTimeout(() => {
-    elements.status.textContent = '';
-    elements.status.classList.remove('is-visible');
-  }, 1400);
+  statusTimer = window.setTimeout(clearStatus, 1400);
 }
 
 async function initialize() {
+  renderClipboardButtons();
   try {
-    const browserTabs = await chrome.tabs.query({ currentWindow: true });
+    const { id, incognito, tabs: browserTabs } = await chrome.windows.getCurrent({ populate: true });
+    if (!Number.isInteger(id) || id < 0 || typeof incognito !== 'boolean') {
+      throw new Error('Current window unavailable.');
+    }
+    sourceWindow = { id, incognito };
     tabs = normalizeTabs(browserTabs);
-    selectedIds = new Set(tabs.map((tab) => tab.id));
     render();
+    selectAll();
   } catch (error) {
     console.error('Could not read browser tabs.', error);
     elements.list.innerHTML = '<div class="empty-state">COULD NOT READ TABS</div>';
@@ -180,7 +231,7 @@ async function initialize() {
 
 elements.allButton.addEventListener('click', selectAll);
 elements.noneButton.addEventListener('click', selectNone);
-elements.copyButton.addEventListener('click', copySelectedUrls);
-elements.pasteButton.addEventListener('click', pasteClipboardLinks);
+elements.copyButton.addEventListener('click', handleClipboardClick);
+elements.pasteButton.addEventListener('click', handleClipboardClick);
 
 initialize();

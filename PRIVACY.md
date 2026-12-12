@@ -1,10 +1,10 @@
 # Privacy and use of Tab Copy
 
-Updated 13 October 2026. Developer: Matěj Teplý, publishing as Majkey / Majkey25. Contact: [majkeylab@gmail.com](mailto:majkeylab@gmail.com).
+Updated 12 December 2026. Developer: Matěj Teplý, publishing as Majkey / Majkey25. Contact: [majkeylab@gmail.com](mailto:majkeylab@gmail.com).
 
 ## Data processed on your device
 
-When you open the popup, Tab Copy reads tab titles, URLs, and positions from the current browser window so you can select them. Clicking Copy writes the selected URLs to your system clipboard. Clicking Paste Links from Clipboard reads clipboard text, extracts HTTP and HTTPS links, and opens them as tabs in a new browser window. Clipboard contents are read only after that click. The extension does not read page content, save a browsing-history database, or send these data to the developer.
+When you open the popup, Tab Copy reads the current window's ID and incognito status along with its tab titles, URLs, and positions. Clicking Copy checks the tabs in that same window again before writing the selected URLs to your system clipboard. Clicking Paste Links from Clipboard reads clipboard text, extracts HTTP and HTTPS links, and opens them as tabs in a new window with the same incognito setting. Clipboard contents are read only after that click. The extension does not read page content, save a browsing-history database, or send these data to the developer.
 
 Tab information, selections, and pasted text exist only in popup memory and are released when the popup closes. There is no account, persistent extension storage, cookie, analytics, telemetry, advertising SDK, remote code, or automatic network request. Clicking Paste opens the extracted websites, which receive normal browser requests and may retain visits in browser history or process data under their own privacy policies. Tab and clipboard information is used only for the selection, copy, and paste features, never for advertising, sale, or profiling.
 
