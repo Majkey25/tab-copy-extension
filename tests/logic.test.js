@@ -66,6 +66,21 @@ test('applyRangeSelection works when the target is before the anchor', () => {
   assert.deepEqual([...result], [2, 3, 4]);
 });
 
+test('a range spanning unavailable tabs copies every selected URL in browser order', () => {
+  const tabs = normalizeTabs([
+    { id: 8, index: 3, title: 'Docs', url: 'https://docs.example/' },
+    { id: 4, index: 0, title: 'Docs', url: 'https://docs.example/' },
+    { id: 6, index: 1, title: 'No URL' },
+    { id: 7, index: 2, title: '', url: '', pendingUrl: 'https://pending.example/' },
+  ]);
+
+  const selected = applyRangeSelection(new Set([8]), tabs, 3, 0, true);
+
+  assert.deepEqual(selected, new Set([4, 7, 8]));
+  assert.equal(formatSelectedUrls(tabs, selected),
+    'https://docs.example/\nhttps://pending.example/\nhttps://docs.example/');
+});
+
 test('applyRangeSelection removes the selected range when unchecked', () => {
   const tabs = [
     { id: 1 },

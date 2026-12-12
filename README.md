@@ -60,7 +60,7 @@ You can also open the [latest GitHub Release](https://github.com/Majkey25/tab-co
 
 - Select individual tabs with a click.
 - Select a continuous range with `Shift + Click`.
-- Select all tabs or clear the selection instantly.
+- Select all tabs with a readable URL or clear the selection instantly.
 - Copy one URL per line in the original tab order.
 - Paste clipboard links into a new window, preserving their order and duplicates.
 - Each paste accepts up to 100 links and 65,536 clipboard characters. Larger pastes show an error and open no tabs.
@@ -81,7 +81,11 @@ You can also open the [latest GitHub Release](https://github.com/Majkey25/tab-co
 4. Click **COPY**.
 5. Paste the URLs anywhere. Each URL is placed on its own line.
 
-To open links, copy any text containing links and click **PASTE LINKS FROM CLIPBOARD**. The extension reads the clipboard only after that click and opens the links as ordered tabs in one new window. The current window stays unchanged. Empty text or text without links opens no window.
+The count shows selected tabs out of all tabs in this window. A tab marked **URL unavailable** stays in the list but cannot be selected. If it is still loading, reopen the popup once it loads.
+
+If a selected tab closes, moves to another window, or changes URL, **COPY** leaves the clipboard untouched and refreshes the list. Only unchanged selections stay checked. Review the list and click **COPY** again.
+
+To open links, copy any text containing links and click **PASTE LINKS FROM CLIPBOARD**. The extension reads the clipboard only after that click and opens the links as ordered tabs in one new window. Pasting from an incognito window opens another incognito window. The current window stays unchanged. Empty text or text without links opens no window.
 
 Supported links use HTTP or HTTPS. Domains such as `www.example.com` or `example.com/path` get HTTPS automatically. Newlines, spaces, tabs, commas, semicolons, and pipes can separate links. Trailing punctuation and unmatched closing brackets are treated as surrounding text. Percent-encode punctuation that belongs at the end of a URL, or separators inside a URL immediately followed by another domain or URL. Other protocols, including `javascript:`, `data:`, and `file:`, are ignored.
 

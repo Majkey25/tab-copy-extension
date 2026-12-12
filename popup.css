@@ -163,17 +163,18 @@ input:focus-visible + .checkbox-mark,
   transition: background-color 120ms ease, padding-left 120ms ease;
 }
 
-.tab-row:hover {
+.tab-row:hover:not(.is-unavailable) {
   padding-left: 19px;
   background: #f3f3f3;
 }
 
-.tab-row.is-selected {
+.tab-row:has(.tab-checkbox:checked) {
   background: #ffffff;
 }
 
 .tab-row.is-unavailable {
-  opacity: 0.5;
+  cursor: default;
+  color: #626262;
 }
 
 .tab-checkbox {
