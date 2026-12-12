@@ -1,12 +1,12 @@
-# Tab Copy v1.1.1
+# Tab Copy v1.1.2
 
 ## Changes
 
-- Reject clipboard text above 65,536 characters or 100 links before opening any tabs.
-- Trim unmatched closing brackets in linear time to avoid freezing on long pasted URLs.
-- Show the relevant size limit in the popup while preserving supported link formats, order, and duplicates.
+* If a selected tab closes or changes address, Tab Copy leaves the clipboard untouched and asks you to review the refreshed list. Tabs without a URL cannot be selected.
+* Keep pasted links in a private window when you start in one.
+* Keep selection responsive in large windows and prevent overlapping copy requests.
 
-Trailing punctuation is treated as surrounding text. Percent-encode it when it belongs to a URL. Opening pasted links makes normal browser requests to those websites.
+You can paste up to 100 links in 65,536 characters. Opening them contacts those websites. Tab Copy needs no new permissions.
 
 ## Installation
 
