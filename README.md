@@ -89,6 +89,24 @@ To open links, copy any text containing links and click **PASTE LINKS FROM CLIPB
 
 Supported links use HTTP or HTTPS. Domains such as `www.example.com` or `example.com/path` get HTTPS automatically. Newlines, spaces, tabs, commas, semicolons, and pipes can separate links. Trailing punctuation and unmatched closing brackets are treated as surrounding text. Percent-encode punctuation that belongs at the end of a URL, or separators inside a URL immediately followed by another domain or URL. Other protocols, including `javascript:`, `data:`, and `file:`, are ignored.
 
+## When the tab list changes
+
+Select two tabs and navigate one of them before copying. The popup checks the window again so you can review a changed selection before a different address reaches the clipboard.
+
+```mermaid
+flowchart TD
+    Copy["Copy selected tabs"] --> Query["Read source window again"]
+    Query --> Guard{"Selection still valid?"}
+    Guard -->|Yes| Write["Write URLs to clipboard"]
+    Guard -->|No| Review["Refresh the list for review"]
+    Paste["Paste clipboard text"] --> Parse["Extract web links"]
+    Parse --> Limit{"1 to 100 links?"}
+    Limit -->|Yes| Win["Open a new window"]
+    Limit -->|No| Stop["Leave windows unchanged"]
+```
+
+The [parser](logic.js) can extract links from prose and supplies HTTPS for bare domains. More than 100 links rejects the batch. Split a longer list before pasting. [The popup](popup.js) opens the new window in the source window’s browsing mode.
+
 ## Permissions
 
 | Permission | Why it is required |
