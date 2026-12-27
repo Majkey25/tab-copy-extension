@@ -1,10 +1,6 @@
-# Tab Copy v1.1.2
+# Tab Copy v1.1.3
 
-## Changes
-
-* If a selected tab closes or changes address, Tab Copy leaves the clipboard untouched and asks you to review the refreshed list. Tabs without a URL cannot be selected.
-* Keep pasted links in a private window when you start in one.
-* Keep selection responsive in large windows and prevent overlapping copy requests.
+- Strip nested brackets around pasted links while preserving parentheses and brackets in the address.
 
 You can paste up to 100 links in 65,536 characters. Opening them contacts those websites. Tab Copy needs no new permissions.
 

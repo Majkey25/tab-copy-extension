@@ -218,3 +218,10 @@ test('parseClipboardUrls trims long unmatched bracket suffixes while keeping bal
   }
   assert.deepEqual(parseClipboardUrls('https://example.com/(one)[two]{three})))'), ['https://example.com/(one)[two]%7Bthree%7D']);
 });
+
+test('parseClipboardUrls removes nested wrappers in either order without eating balanced groups', () => {
+  assert.deepEqual(parseClipboardUrls('[(https://one.example/wiki/Name_(part))] {(https://two.example/a[b])}'), [
+    'https://one.example/wiki/Name_(part)',
+    'https://two.example/a[b]',
+  ]);
+});
