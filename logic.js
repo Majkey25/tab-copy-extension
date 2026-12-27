@@ -105,18 +105,21 @@ export function parseClipboardUrls(text) {
   for (let candidate of candidates) {
     candidate = candidate.replace(/^((?:(?:https?:)?\/\/)?[^/?#;,]+)[,;].*$/i, '$1');
     // shortcut: trailing punctuation is prose; percent-encode it inside a URL.
-    candidate = candidate.replace(/[.,;!?]+$/g, '');
-    for (const [open, close] of [['(', ')'], ['[', ']'], ['{', '}']]) {
-      let excess = 0;
-      for (const character of candidate) {
-        if (character === close) excess += 1;
-        else if (character === open) excess -= 1;
-      }
-      let end = candidate.length;
-      while (excess > 0 && candidate[end - 1] === close) { end -= 1; excess -= 1; }
-      candidate = candidate.slice(0, end);
+    // Count unmatched closers once, then peel nested wrappers from the outside in.
+    const excess = { ')': 0, ']': 0, '}': 0 };
+    const pairs = { '(': ')', '[': ']', '{': '}' };
+    for (const character of candidate) {
+      if (character in excess) excess[character] += 1;
+      else if (character in pairs) excess[pairs[character]] -= 1;
     }
-    candidate = candidate.replace(/[.,;!?]+$/g, '');
+    let end = candidate.length;
+    while (end > 0) {
+      const last = candidate[end - 1];
+      if (excess[last] > 0) excess[last] -= 1;
+      else if (!'.,;!?'.includes(last)) break;
+      end -= 1;
+    }
+    candidate = candidate.slice(0, end);
     try {
       const url = new URL(/^https?:\/\//i.test(candidate)
         ? candidate : `https://${candidate.replace(/^\/\//, '')}`);
