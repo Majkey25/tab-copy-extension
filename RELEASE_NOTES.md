@@ -1,6 +1,6 @@
-# Tab Copy v1.1.3
+# Tab Copy v1.1.4
 
-- Strip nested brackets around pasted links while preserving parentheses and brackets in the address.
+- Shift-click now updates only the checkboxes in the selected range, reducing work in windows with many tabs.
 
 You can paste up to 100 links in 65,536 characters. Opening them contacts those websites. Tab Copy needs no new permissions.
 
