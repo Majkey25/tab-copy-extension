@@ -91,6 +91,36 @@ test('changing selection cannot interrupt a pending copy and denied writes can b
   assert.equal(status.textContent, 'COPIED 1');
 });
 
+test('Shift-click updates only the selected range, including in reverse order', async (t) => {
+  const tabs = Array.from({ length: 1000 }, (_, index) => ({
+    id: index + 1, index, url: index === 501 ? '' : 'https://example.com/' + index,
+  }));
+  const { controls, checkboxes } = await openPopup(t, tabs);
+  const writes = [];
+  const click = (index, shiftKey = false) => {
+    const box = checkboxes[index];
+    box.checked = !box.checked;
+    writes.length = 0; // Count only the extension's writes after the browser toggles the target.
+    box.click({ currentTarget: box, shiftKey });
+  };
+  click(502);
+  checkboxes.forEach((box, index) => {
+    let checked = box.checked;
+    Object.defineProperty(box, 'checked', {
+      get() { return checked; },
+      set(value) { checked = value; writes.push(index); },
+    });
+  });
+  click(500, true);
+  assert.deepEqual(writes, [500, 501, 502]);
+  assert.equal(controls['#count'].textContent, '997 / 1000');
+  click(500, true);
+  assert.deepEqual(writes, [500, 501, 502]);
+  assert.equal(controls['#count'].textContent, '999 / 1000');
+  assert.equal(checkboxes[501].checked, false);
+  assert.equal(checkboxes[502].checked, true);
+});
+
 test('a selected redirect leaves the clipboard intact until the new selection is reviewed', async (t) => {
   const { source, controls, checkboxes, copy, writes, status } = await openPopup(t, [
     { id: 1, index: 0, url: 'https://one.example/' },

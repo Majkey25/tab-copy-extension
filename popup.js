@@ -17,6 +17,7 @@ const elements = {
 
 let sourceWindow = null;
 let tabs = [];
+const checkboxes = [];
 let selectedIds = new Set();
 let selectableCount = 0;
 let clipboardBusy = false;
@@ -25,6 +26,7 @@ let statusTimer = null;
 
 function render() {
   const fragment = document.createDocumentFragment();
+  checkboxes.length = 0;
   selectableCount = 0;
 
   if (tabs.length === 0) {
@@ -49,6 +51,7 @@ function render() {
     checkbox.setAttribute('aria-label', `Select tab ${position + 1}: ${tab.title}`);
     checkbox.setAttribute('aria-description', row.title);
     checkbox.addEventListener('click', handleTabClick);
+    checkboxes.push(checkbox);
 
     const mark = document.createElement('span');
     mark.className = 'checkbox-mark';
@@ -69,9 +72,9 @@ function render() {
   elements.list.replaceChildren(fragment);
 }
 
-function renderSelection() {
-  for (const checkbox of elements.list.querySelectorAll('input[data-position]')) {
-    checkbox.checked = selectedIds.has(tabs[Number(checkbox.dataset.position)].id);
+function renderSelection(start = 0, end = tabs.length - 1) {
+  for (let index = start; index <= end; index += 1) {
+    checkboxes[index].checked = selectedIds.has(tabs[index].id);
   }
   renderControls();
 }
@@ -104,7 +107,7 @@ function handleTabClick(event) {
       position,
       checkbox.checked,
     );
-    renderSelection();
+    renderSelection(Math.min(anchorIndex, position), Math.max(anchorIndex, position));
   } else {
     if (checkbox.checked) {
       selectedIds.add(tabs[position].id);
