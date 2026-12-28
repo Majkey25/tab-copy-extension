@@ -96,13 +96,14 @@ test('Shift-click updates only the selected range, including in reverse order', 
     id: index + 1, index, url: index === 501 ? '' : 'https://example.com/' + index,
   }));
   const { controls, checkboxes } = await openPopup(t, tabs);
+  const writes = [];
   const click = (index, shiftKey = false) => {
     const box = checkboxes[index];
     box.checked = !box.checked;
+    writes.length = 0; // Count only the extension's writes after the browser toggles the target.
     box.click({ currentTarget: box, shiftKey });
   };
   click(502);
-  const writes = [];
   checkboxes.forEach((box, index) => {
     let checked = box.checked;
     Object.defineProperty(box, 'checked', {
@@ -111,9 +112,10 @@ test('Shift-click updates only the selected range, including in reverse order', 
     });
   });
   click(500, true);
-  assert.ok(writes.every(index => index >= 500 && index <= 502));
+  assert.deepEqual(writes, [500, 501, 502]);
   assert.equal(controls['#count'].textContent, '997 / 1000');
   click(500, true);
+  assert.deepEqual(writes, [500, 501, 502]);
   assert.equal(controls['#count'].textContent, '999 / 1000');
   assert.equal(checkboxes[501].checked, false);
   assert.equal(checkboxes[502].checked, true);
